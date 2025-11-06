@@ -15,7 +15,7 @@ const SuccessPage: React.FC = () => {
     // Ensure isUpdate is a boolean
     const isUpdateBool = isUpdate === 'true';
     
-    const publicUrl = `${window.location.origin}/@/${slug}`;
+    const publicUrl = `${window.location.origin}/${slug}`;
     const editUrl = `${window.location.origin}/edit/${editToken}`;
 
     // Effect to handle cases where slug or editToken might not be immediately available

@@ -159,7 +159,7 @@ const MakerForm: React.FC<MakerFormProps> = ({ token }) => {
     }
     
     for(const product of validProducts) {
-        const priceSanitized = product.price.replace(',', '.');
+        const priceSanitized = String(product.price).replace(',', '.');
         if (isNaN(parseFloat(priceSanitized))) {
             setError(`O preço "${product.price}" para o produto "${product.name}" não é um número válido.`);
             setIsSubmitting(false);
