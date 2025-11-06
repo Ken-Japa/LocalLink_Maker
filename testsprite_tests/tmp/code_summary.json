@@ -1,0 +1,31 @@
+{
+  "tech_stack": {
+    "frontend_framework": "React",
+    "build_tool": "Vite",
+    "language": "TypeScript",
+    "ui_library": "Custom UI Components"
+  },
+  "features": {
+    "main_application_entry": "index.tsx",
+    "root_component": "App.tsx",
+    "components": [
+      "CatalogView (for displaying items)",
+      "Header",
+      "MakerForm (for creating local links)",
+      "PlansPage",
+      "SuccessPage"
+    ],
+    "api_integration": "services/api.ts",
+    "type_definitions": "types.ts",
+    "ui_components": [
+      "Button",
+      "Card",
+      "Input",
+      "Textarea"
+    ],
+    "icons": [
+      "CheckIcon", "CopyIcon", "GridIcon", "ListIcon", "PlusIcon", "StarIcon", "TrashIcon", "WhatsappIcon"
+    ]
+  },
+  "project_name_inference": "LocalLink Maker (based on folder name and MakerForm component)"
+}
