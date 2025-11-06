@@ -1,18 +1,30 @@
-import React, { useState } from 'react';
-import { useLocation, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/router';
+import Link from 'next/link';
 import Card from './ui/Card';
 import Button from './ui/Button';
 import CopyIcon from './icons/CopyIcon';
 import CheckIcon from './icons/CheckIcon';
 
 const SuccessPage: React.FC = () => {
-    const location = useLocation();
-    const { slug, editToken, isUpdate } = location.state || {};
+    const router = useRouter();
+    const { slug, editToken, isUpdate } = router.query as { slug: string, editToken: string, isUpdate?: string };
     const [publicLinkCopied, setPublicLinkCopied] = useState(false);
     const [editLinkCopied, setEditLinkCopied] = useState(false);
+
+    // Ensure isUpdate is a boolean
+    const isUpdateBool = isUpdate === 'true';
     
-    const publicUrl = `${window.location.origin}${window.location.pathname}#/@/${slug}`;
-    const editUrl = `${window.location.origin}${window.location.pathname}#/edit/${editToken}`;
+    const publicUrl = `${window.location.origin}/@/${slug}`;
+    const editUrl = `${window.location.origin}/edit/${editToken}`;
+
+    // Effect to handle cases where slug or editToken might not be immediately available
+    useEffect(() => {
+        if (!slug || !editToken) {
+            // Optionally redirect or show an error if essential data is missing
+            // router.push('/'); 
+        }
+    }, [slug, editToken, router]);
 
     const handleCopy = (text: string, type: 'public' | 'edit') => {
         navigator.clipboard.writeText(text).then(() => {
@@ -31,7 +43,7 @@ const SuccessPage: React.FC = () => {
             <div className="max-w-2xl mx-auto text-center">
                 <h1 className="text-2xl font-bold">Oops! Algo deu errado.</h1>
                 <p className="mt-4">Não conseguimos encontrar os dados do seu catálogo. Tente criá-lo novamente.</p>
-                <Link to="/" className="mt-6 inline-block">
+                <Link href="/">
                     <Button>Voltar para o início</Button>
                 </Link>
             </div>
@@ -45,9 +57,9 @@ const SuccessPage: React.FC = () => {
                     <CheckIcon className="h-8 w-8 text-green-600" />
                 </div>
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold text-gray-900">{isUpdate ? 'Catálogo atualizado com sucesso!' : 'Seu catálogo foi publicado!'}</h1>
+            <h1 className="text-3xl md:text-4xl font-bold text-gray-900">{isUpdateBool ? 'Catálogo atualizado com sucesso!' : 'Seu catálogo foi publicado!'}</h1>
             <p className="mt-3 text-lg text-gray-600">
-                {isUpdate
+                {isUpdateBool
                     ? 'Suas alterações foram salvas. Você pode visualizar o catálogo atualizado no link público.'
                     : 'Compartilhe sua vitrine com o mundo e guarde seu link de edição em um local seguro.'
                 }
@@ -86,7 +98,7 @@ const SuccessPage: React.FC = () => {
             </div>
 
             <div className="mt-10">
-                <Link to="/">
+                <Link href="/">
                     <Button size="lg">Criar um novo catálogo</Button>
                 </Link>
             </div>

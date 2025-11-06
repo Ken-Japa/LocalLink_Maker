@@ -1,7 +1,6 @@
 {
   "tech_stack": {
-    "frontend_framework": "React",
-    "build_tool": "Vite",
+    "frontend_framework": "Next",
     "language": "TypeScript",
     "ui_library": "Custom UI Components"
   },

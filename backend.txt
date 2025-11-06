@@ -1,0 +1,195 @@
+1. Autenticação e Edição
+Solução Híbrida (Melhor UX + Segurança)
+Fluxo Recomendado:
+Criação SEM login (fricção zero)
+↓
+Ao publicar, sistema gera:
+- Link da vitrine: locallink.app/@saboresdaserra
+- Link de edição único: locallink.app/edit/abc123xyz (token secreto)
+↓
+Usuário salva o link de edição (ou recebe por email/WhatsApp)
+Implementação:
+
+Não exige cadastro inicial
+Gera token único de edição (UUID)
+Opcionalmente, pede email/telefone "para enviar o link de edição"
+Depois, pode converter em conta real (com login) se quiser
+
+Vantagens:
+
+✅ Zero fricção na criação
+✅ Possibilita edição via link secreto
+✅ Migração opcional para conta completa
+
+
+🏷️ 2. Conflitos de Nome
+Sistema de Slugs Inteligente
+Estratégia:
+javascriptNome digitado: "Sabores da Serra"
+↓
+Slug gerado: sabores-da-serra
+↓
+Se já existe: sabores-da-serra-2, sabores-da-serra-3...
+```
+Alternativa Premium:
+
+Versão gratuita: locallink.app/@saboresdaserra-2
+Versão PRO: permite domínio próprio saboresdaserra.com.br
+
+
+🛡️ 3. Proteção contra Spam/Ataques
+Camadas de Defesa
+Nível 1 - Gratuito (Cloudflare Turnstile)
+
+Captcha invisível e gratuito
+Bloqueia 95% dos bots sem UX ruim
+Melhor que reCAPTCHA
+
+Nível 2 - Rate Limiting
+javascript// Por IP
+- 3 criações por hora
+- 10 criações por dia
+
+
+**Nível 3 - Validação Progressiva**
+```
+Criação 1-2: Livre
+Criação 3+: Pede email/telefone
+
+Nível 4 - Moderação Automática
+javascript// Flags suspeitas:
+- Mesma imagem em múltiplas páginas
+- Texto idêntico repetido
+- Criação muito rápida (< 30 segundos)
+- Links suspeitos no conteúdo
+
+→ Página vai para "revisão" (você aprova manualmente)
+
+🗄️ 4. Banco de Dados
+Stack Recomendada (Gratuita e Escalável)
+Opção 1 - SUPABASE (Recomendado)
+yamlPor quê:
+  - PostgreSQL completo (relacional)
+  - 500MB grátis (suficiente para 50k vitrines)
+  - Storage de imagens integrado (1GB grátis)
+  - Auth pronta (se precisar)
+  - Edge Functions (serverless)
+  - Realtime (se quiser analytics ao vivo)
+
+Estrutura:
+  vitrines:
+    - id (uuid)
+    - slug (único, indexado)
+    - nome
+    - categoria
+    - contato
+    - edit_token (para edição)
+    - created_at
+    - last_visit (para limpeza)
+    - visits_count
+    
+  imagens:
+    - vitrine_id
+    - url (Supabase Storage)
+    - ordem
+
+
+🧹 5. Estratégia de Limpeza/Otimização
+Sistema de Lifecycle
+javascript// Políticas de Retenção
+
+Plano Gratuito:
+├─ 60 dias sem visitas → Email: "Sua vitrine será arquivada"
+├─ 75 dias → Página vira "inativa" (não aparece em busca)
+└─ 90 dias → Arquivada (dados preservados, mas link retorna 410 Gone)
+
+Plano PRO:
+└─ Vitrine permanente (enquanto pagar)
+
+// Implementação
+// Cron job diário (Supabase Edge Function ou Vercel Cron)
+SELECT id FROM vitrines 
+WHERE last_visit < NOW() - INTERVAL '60 days'
+  AND plan = 'free'
+  AND status = 'active'
+
+// Envia email de aviso
+// Se não reagir em 30 dias → arquiva
+Otimização de Imagens
+javascript// Upload
+1. Cliente faz upload
+2. Cloudinary/Supabase processa:
+   - Redimensiona (800x800 max)
+   - Comprime (WebP/AVIF)
+   - Gera thumbnail (200x200)
+3. Salva URL otimizada
+
+// Resultado: 
+- Foto original 3MB → vira 150KB
+- 20x menos storage
+
+💰 6. Monetização Detalhada
+Modelo Escalonado
+🆓 GRATUITO
+yamlInclui:
+  - 1 vitrine ativa
+  - Até 10 produtos
+  - Link: locallink.app/@nome-123
+  - Marca d'água discreta
+  - Expira em 90 dias sem visitas
+  
+Limitações:
+  - Sem analytics
+  - Sem customização de cores
+⭐ PRO - R$ 19/mês
+yamlInclui:
+  - 5 vitrines simultâneas
+  - Produtos ilimitados
+  - Remove marca d'água
+  - Analytics básico (visitas, cliques)
+  - Escolha de cores/tema
+  - Links permanentes
+  - QR Code personalizado
+  
+Ideal para: Freelancers que atendem múltiplos clientes
+🚀 MAKER - R$ 49/mês
+yamlInclui:
+  - 20 vitrines simultâneas
+  - White-label (sua marca)
+  - Analytics avançado
+  - API de integração
+  - Subdomínio customizado (seunome.locallink.app)
+  - Suporte prioritário
+  
+Ideal para: Agências e projetos sociais
+🏢 INSTITUCIONAL - R$ 299 (pacote único)
+yamlPara ONGs/Sebrae/Prefeituras:
+  - 100 vitrines
+  - Dashboard centralizado
+  - Treinamento incluso
+  - Relatórios de impacto
+  - Validade: 1 ano
+```
+
+
+## 🏗️ Arquitetura Técnica Resumida
+```
+Frontend (Next.js)
+├─ /criar → Formulário de criação
+├─ /@[slug] → Página pública da vitrine
+├─ /edit/[token] → Painel de edição
+└─ /dashboard → (para contas PRO)
+
+Backend (Supabase)
+├─ PostgreSQL (dados estruturados)
+├─ Storage (imagens otimizadas)
+├─ Edge Functions (cron de limpeza)
+└─ Row Level Security (privacidade)
+
+Proteção
+├─ Cloudflare Turnstile (anti-bot)
+├─ Rate limiting (Vercel/Upstash)
+└─ Moderação por flags
+
+Hospedagem
+└─ Vercel (free tier: 100GB bandwidth/mês)

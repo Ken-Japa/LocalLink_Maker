@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useRouter } from 'next/router';
 import { Product, CatalogData } from '../types';
 import Card from './ui/Card';
 import Input from './ui/Input';
@@ -7,11 +7,18 @@ import Button from './ui/Button';
 import PlusIcon from './icons/PlusIcon';
 import TrashIcon from './icons/TrashIcon';
 import Textarea from './ui/Textarea';
+import NextImage from 'next/image';
 import { createCatalog, getCatalogByEditToken, updateCatalog } from '../services/api';
 
-const MakerForm: React.FC = () => {
-  const { token: editToken } = useParams<{ token: string }>();
-  const isEditing = !!editToken;
+interface MakerFormProps {
+  token?: string;
+}
+
+const MakerForm: React.FC<MakerFormProps> = ({ token }) => {
+  const router = useRouter();
+  const { token: queryToken } = router.query;
+  const currentEditToken = token || queryToken;
+  const isEditing = !!currentEditToken;
 
   const [step, setStep] = useState(1);
   const [initialLoading, setInitialLoading] = useState(isEditing);
@@ -31,14 +38,13 @@ const MakerForm: React.FC = () => {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const navigate = useNavigate();
   
   useEffect(() => {
-    if (isEditing && editToken) {
+    if (isEditing && currentEditToken) {
       const loadCatalogData = async () => {
         setInitialLoading(true);
         try {
-          const data = await getCatalogByEditToken(editToken);
+          const data = await getCatalogByEditToken(currentEditToken as string);
           if (data) {
             setCatalogId(data.id);
             setBusinessName(data.businessName);
@@ -59,7 +65,7 @@ const MakerForm: React.FC = () => {
       };
       loadCatalogData();
     }
-  }, [editToken, isEditing]);
+  }, [currentEditToken, isEditing]);
 
   const handleNextStep = () => {
     if (step === 1) {
@@ -83,7 +89,7 @@ const MakerForm: React.FC = () => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
       reader.onload = (event) => {
-        const img = new Image();
+        const img = new window.Image();
         img.src = event.target?.result as string;
         img.onload = () => {
           const canvas = document.createElement('canvas');
@@ -96,7 +102,7 @@ const MakerForm: React.FC = () => {
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           resolve(canvas.toDataURL('image/webp', quality));
         };
-        img.onerror = (err) => reject(err);
+        img.onerror = (err: any) => reject(err);
       };
       reader.onerror = (err) => reject(err);
     });
@@ -176,14 +182,20 @@ const MakerForm: React.FC = () => {
     };
 
     try {
-      if (isEditing && catalogId && editToken) {
-        const updatedCatalog = await updateCatalog(editToken, catalogData);
+      if (isEditing && catalogId && currentEditToken) {
+        const updatedCatalog = await updateCatalog(currentEditToken as string, catalogData);
         // Em um app real, talvez navegar para a página do catálogo ou mostrar um 'toast' de sucesso.
         // Por simplicidade, vamos para a página de sucesso.
-        navigate('/success', { state: { slug: updatedCatalog.slug, editToken: updatedCatalog.editToken, isUpdate: true } });
+        router.push({
+            pathname: '/success',
+            query: { slug: updatedCatalog.slug, editToken: updatedCatalog.editToken, isUpdate: true }
+        });
       } else {
         const newCatalog = await createCatalog(catalogData);
-        navigate('/success', { state: { slug: newCatalog.slug, editToken: newCatalog.editToken } });
+        router.push({
+            pathname: '/success',
+            query: { slug: newCatalog.slug, editToken: newCatalog.editToken }
+        });
       }
     } catch (err: any) {
       setError(err.message || 'Ocorreu um erro desconhecido.');
@@ -218,11 +230,9 @@ const MakerForm: React.FC = () => {
             <div className="mt-6">
               <label className="block text-sm font-medium text-gray-700 mb-1">Logo (Opcional)</label>
               <div className="mt-1 flex items-center gap-4">
-                  {logo ? (
-                      <img src={logo} alt="Prévia do logo" className="w-20 h-20 object-contain rounded-full bg-gray-100 p-1 shadow-sm" />
-                  ) : (
-                      <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center text-gray-400">
-                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-8 h-8"><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
+                  {logo && (
+                      <div className="mt-4 flex justify-center">
+                          <NextImage src={logo} alt="Logo Preview" width={96} height={96} className="h-24 w-24 object-contain rounded-full border border-gray-300 p-1" />
                       </div>
                   )}
                   <input type="file" accept="image/*" className="sr-only" id="logo-upload" onChange={handleLogoChange} />
